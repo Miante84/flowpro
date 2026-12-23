@@ -1,9 +1,12 @@
 "use client"
+import dynamic from 'next/dynamic'
 import { ThemeProvider } from 'next-themes'
 import { Toaster } from 'sonner'
 import { SessionProvider } from 'next-auth/react'
-import PWARegister from '@/components/PWARegister'
-import InstallPrompt from '@/components/InstallPrompt'
+
+// Chargement différé des composants PWA (non critiques pour le premier rendu)
+const PWARegister = dynamic(() => import('@/components/PWARegister'), { ssr: false })
+const InstallPrompt = dynamic(() => import('@/components/InstallPrompt'), { ssr: false })
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
