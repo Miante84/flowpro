@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Neon / serverless : si besoin, ajoute aussi :
+  // directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                     String              @id @default(cuid())
+  name                   String?
+  email                  String              @unique
+  passwordHash           String?
+  image                  String?
+  createdAt              DateTime            @default(now())
+  plan                   String              @default("free")
+  stripeCustomerId       String?             @unique
+  stripeSubscriptionId   String?             @unique
+  stripePriceId          String?
+  stripeCurrentPeriodEnd DateTime?
+  tasks                  Task[]
+  emails                 Email[]
+  posts                  Post[]
+  insights               Insight[]
+  accounts               Account[]
+  sessions               Session[]
+  googleAccount          GoogleAccount?
+  socialAccounts         SocialAccount[]
+  pushSubscriptions      PushSubscription[]
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  status      String   @default("todo")
+  priority    String   @default("medium")
+  dueDate     String   @default("À planifier")
+  tags        String[] @default([])
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Email {
+  id          String   @id @default(cuid())
+  sender      String
+  senderEmail String
+  subject     String
+  preview     String
+  body        String
+  category    String   @default("Interne")
+  priority    String   @default("medium")
+  time        String
+  read        Boolean  @default(false)
+  starred     Boolean  @default(false)
+  aiReply     String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+model Post {
+  id            String   @id @default(cuid())
+  platform      String
+  content       String
+  status        String   @default("draft")
+  scheduledDate String   @default("Brouillon")
+  likes         Int      @default(0)
+  comments      Int      @default(0)
+  shares        Int      @default(0)
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+}
+
+model Insight {
+  id        String   @id @default(cuid())
+  title     String
+  summary   String
+  source    String
+  relevance Int      @default(75)
+  category  String
+  date      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model GoogleAccount {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  email        String
+  accessToken  String   @db.Text
+  refreshToken String?  @db.Text
+  expiresAt    Int
+  scope        String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime @updatedAt
+}
+
+model SocialAccount {
+  id           String    @id @default(cuid())
+  userId       String
+  provider     String
+  providerId   String
+  username     String?
+  accessToken  String    @db.Text
+  refreshToken String?   @db.Text
+  expiresAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, provider])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StripeEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now())
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
